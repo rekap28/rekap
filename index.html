@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aplikasi Rekap (Auto Save)</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#f2f2f2;
+    margin:20px;
+}
+
+.container{
+    max-width:700px;
+    margin:auto;
+    background:#fff;
+    padding:20px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,.15);
+}
+
+h2{
+    text-align:center;
+}
+
+button{
+    padding:10px 15px;
+    border:none;
+    border-radius:5px;
+    color:#fff;
+    cursor:pointer;
+    margin:5px 3px;
+}
+
+.btnTambah{background:#28a745;}
+.btnHitung{background:#007bff;}
+.btnHapus{background:#dc3545;}
+.btnReset{background:#6c757d;}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+th,td{
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#007bff;
+    color:#fff;
+}
+
+input[type=text],
+input[type=number]{
+    width:100%;
+    padding:6px;
+    text-align:center;
+}
+
+input[type=checkbox]{
+    transform:scale(1.2);
+}
+
+#total{
+    margin-top:15px;
+    font-size:20px;
+    font-weight:bold;
+    color:green;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h2>Aplikasi Rekap</h2>
+
+<button class="btnTambah" onclick="tambahBaris()">Tambah Baris</button>
+<button class="btnHitung" onclick="hitungTotal()">Hitung Total</button>
+<button class="btnHapus" onclick="hapusTercentang()">Hapus Tercentang</button>
+<button class="btnReset" onclick="resetData()">Reset Semua</button>
+
+<table id="tabel">
+<thead>
+<tr>
+<th>Nomor</th>
+<th>Jumlah</th>
+<th>Ceklis</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<div id="total">Total : 0</div>
+
+</div>
+
+<script>
+
+const STORAGE_KEY="rekapData";
+let nomor=1;
+
+//==========================
+// Tambah Baris
+//==========================
+function tambahBaris(data=null){
+
+    const tbody=document.querySelector("#tabel tbody");
+
+    const tr=document.createElement("tr");
+
+    tr.innerHTML=`
+    <td>
+        <input type="text" value="${data?data.nomor:nomor++}">
+    </td>
+
+    <td>
+        <input type="number" min="0" value="${data?data.jumlah:0}">
+    </td>
+
+    <td>
+        <input type="checkbox" ${data && data.cek ? "checked":""}>
+    </td>
+    `;
+
+    tbody.appendChild(tr);
+
+    tr.querySelectorAll("input").forEach(input=>{
+        input.addEventListener("input",simpanData);
+        input.addEventListener("change",()=>{
+            simpanData();
+            hitungTotal();
+        });
+    });
+
+    simpanData();
+}
+
+//==========================
+// Simpan ke Local Storage
+//==========================
+function simpanData(){
+
+    const data=[];
+
+    document.querySelectorAll("#tabel tbody tr").forEach(row=>{
+
+        data.push({
+
+            nomor:row.cells[0].querySelector("input").value,
+
+            jumlah:row.cells[1].querySelector("input").value,
+
+            cek:row.cells[2].querySelector("input").checked
+
+        });
+
+    });
+
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
+
+}
+
+//==========================
+// Load Data
+//==========================
+function loadData(){
+
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+    if(data && data.length>0){
+
+        nomor=data.length+1;
+
+        data.forEach(item=>tambahBaris(item));
+
+    }else{
+
+        for(let i=0;i<5;i++){
+            tambahBaris();
+        }
+
+    }
+
+    hitungTotal();
+
+}
+
+//==========================
+// Hitung Total
+//==========================
+function hitungTotal(){
+
+    let total=0;
+
+    document.querySelectorAll("#tabel tbody tr").forEach(row=>{
+
+        const jumlah=Number(row.cells[1].querySelector("input").value);
+
+        const cek=row.cells[2].querySelector("input").checked;
+
+        if(cek){
+            total+=jumlah;
+        }
+
+    });
+
+    document.getElementById("total").innerHTML=
+    "Total : "+total.toLocaleString("id-ID");
+
+}
+
+//==========================
+// Hapus Tercentang
+//==========================
+function hapusTercentang(){
+
+    document.querySelectorAll("#tabel tbody tr").forEach(row=>{
+
+        if(row.cells[2].querySelector("input").checked){
+            row.remove();
+        }
+
+    });
+
+    simpanData();
+    hitungTotal();
+
+}
+
+//==========================
+// Reset
+//==========================
+function resetData(){
+
+    if(confirm("Hapus semua data?")){
+
+        localStorage.removeItem(STORAGE_KEY);
+
+        document.querySelector("#tabel tbody").innerHTML="";
+
+        nomor=1;
+
+        for(let i=0;i<5;i++){
+            tambahBaris();
+        }
+
+        hitungTotal();
+
+    }
+
+}
+
+//==========================
+// Jalankan Saat Dibuka
+//==========================
+loadData();
+
+</script>
+
+</body>
+</html>
